@@ -1,5 +1,13 @@
 # randomizer
 
+## Sandbox edition
+
+Open `index.html` at `/` with `studio.css`, `studio.js`, `icons/`, `manifest.webmanifest` and `sw.js` beside it. The original GitHub snapshot at `4e0fa4368dac99c4e34426897ea2d14d2d93ad3f` is not included here. Light, Dark and System are individually selectable. Effects offers Scramble, Ripple or Off, with local preferences `rz-fx` and `rz-duration`. Animation does not generate results. Pick and Roll start in Fresh (Web Crypto). Sequence hashes the seed, section and draw index through the bundled seeded generator. Restart replays from draw one, resetting Pick exclusions. Fixed uses index zero and resets exclusions every draw. Seeds and counters are session-only; seeded coin draws do not count toward the saved tally. Use identical settings and inputs to reproduce seeded results. Passwords and tokens never use these seeded modes. This edition edits the web bundle directly. The upstream build commands and test results below describe that archive, not this edition. Rebuilding from the archive alone will omit the sandbox changes.
+
+All five sections initialize on first use. The interface uses a responsive layout, local fonts, a shared SVG waveform and reduced-motion support. The initial theme is dark unless a preference is stored. Original browser storage keys are unchanged. No database, remote dependencies or deployment. Bump the cache identifier in `sw.js` when updating the assets. Still to verify: browser smoke tests, accessibility, offline updates and field Core Web Vitals. Port changes to the upstream source modules before rebuilding via npm.
+
+## Upstream documentation
+
 Makes passwords, fake-data tables, random picks, dice rolls, tokens, color palettes and placeholder text, all on your device.
 
 - **Passwords:** characters (4–128), passphrases from the 7,776-word EFF list or a shorter typable list, pronounceable syllables, patterns like `Cvcc-999`, and PINs. Each shows its entropy. Settings for a site (a length limit, banned symbols) can be saved as presets.
@@ -118,5 +126,5 @@ Every control has an accessible name that contains its visible text; the segment
 - The hosted build is tested against a policy modelled on the documented hosting limits and a mock of the `downloads` capability, not in the real host.
 - Keyboard shortcuts (Space to generate, `c` to copy) work only when nothing is focused, so after clicking a tab press somewhere blank first.
 - Safari on iOS has no install prompt; use Share, then Add to Home Screen.
-- Spaces in a dice formula are ignored, so `2d6 3` reads as `2d63`.
+- The sandbox edition rejects spaces between adjacent digits in dice formulas rather than combining them.
 - A table above 2,000 rows is generated in the background; Copy and Save wait until it is finished. The same seed gives the same table however it is chunked.
