@@ -15,6 +15,7 @@ export function setLang(l){
 lang=supported(l)?l:'en';cat=CATS[lang]||null;
 if(typeof document!=='undefined')document.documentElement.lang=lang==='xx'?'en':lang}
 export const getLang=()=>lang;
+export const localText=(en,es,fr,de)=>({es,fr,de})[lang]||en;
 export const nf=n=>Number(n).toLocaleString(lang==='xx'?'en':lang);
 const many=n=>lang==='fr'?!(n>=0&&n<2):n!==1;
 export function fmt(s,v){

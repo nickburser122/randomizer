@@ -98,6 +98,7 @@ k.onclick=()=>{x.locked=!x.locked;drawSwatches();$('#tk-sw .c:nth-child('+(i+1)+
 c.append(b,k);sw.append(c)});
 tkcur=formatPalette(cs,Tk.cf)}
 function runTk(keepLocks){
+$('#tk-v').dataset.source=Tk.mode==='token'?(['ulid','ksuid'].includes(Tk.kind)?'time':'crypto'):Tk.mode==='color'?'palette':Tk.seed.trim()?'fixed':'text';
 saveJSON('rz-tk',Tk);
 const o=$('#tk-out'),l=$('#tk-list'),sw=$('#tk-sw'),e=$('#tk-e');
 l.textContent='';

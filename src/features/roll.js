@@ -1,16 +1,18 @@
 import {copy} from '../core/clipboard.js';
 import {$,el} from '../core/dom.js';
 import {hist} from '../core/history.js';
-import {t,nf} from '../core/i18n.js';
+import {t,nf,localText} from '../core/i18n.js';
 import {announce} from '../core/live.js';
 import {rnd,withSeed} from '../core/rng.js';
 import {loadJSON,saveJSON} from '../core/storage.js';
 import {fld,txt,chip,seg,slider,spin} from '../ui/controls.js';
+import {draws,drawSource} from '../ui/draws.js';
 
 export const DICE_HELP=t('Try a formula like 2d6+1d4+3, d20, 4d6kh3 or 3d6!.');
 const LIM={len:200,terms:20,dice:1000,chain:100};
 export const STATS={samples:20000,bins:24,cells:20000,work:4e7};
 export function tokenize(src){
+if(/\d\s+\d/.test(String(src)))return null;
 const f=String(src).replace(/\s/g,'').toLowerCase(),out=[];
 if(f.length>LIM.len)return null;
 for(let i=0;i<f.length;){
@@ -153,8 +155,10 @@ hs.textContent=line;hb.setAttribute('aria-label',line)}
 let oddsT=0;
 const odds=()=>{clearTimeout(oddsT);oddsT=setTimeout(drawOdds,200)};
 function runRl(){
+return drawSource('rl',rollNow)}
+function rollNow(){
 const o=$('#rl-out'),e=$('#rl-e');o.className='big txt';
-if(R.mode==='coin'){const h=rnd(2);tally[h?'h':'t']++;saveJSON('rz-rt',tally);rlcur=h?t('Heads'):t('Tails');o.textContent=rlcur;e.textContent=tallyText();if(tl)tl.textContent=tallyText();hist('rl',rlcur);announce(rlcur);return}
+if(R.mode==='coin'){const h=rnd(2),fresh=draws.rl.mode==='crypto';if(fresh){tally[h?'h':'t']++;saveJSON('rz-rt',tally)}rlcur=h?t('Heads'):t('Tails');o.textContent=rlcur;e.textContent=fresh?tallyText():localText('Not tallied','Sin contar','Non compté','Nicht gezählt');if(tl)tl.textContent=tallyText();hist('rl',rlcur);announce(rlcur);return}
 if(R.mode==='dice'){const r=parseDice(R.f);if(r.error)return bad(r.error);rlcur=String(r.total);lastTotal=r.total;o.textContent=rlcur;e.textContent=r.detail;hist('rl',rlcur);announce(t('Rolled {n}. {detail}',{n:rlcur,detail:r.detail}));drawOdds();return}
 const r=rollNumber(R);if(r.error)return bad(r.error);rlcur=r.text;o.textContent=rlcur;o.classList.toggle('sm',r.multi);e.textContent=r.detail;hist('rl',rlcur);announce(t('Rolled {n}',{n:rlcur}))}
 (function(){
@@ -164,7 +168,7 @@ const sw=fld(t('What to roll'),seg([['dice',t('Dice')],['coin',t('Coin')],['numb
 const fi=txt(R.f,v=>{R.f=v;lastTotal=null;odds()},'2d6+3');fi.onkeydown=e=>{if(e.key==='Enter')runRl()};
 gp('dice',t('Dice formula, like 2d6+1d4+3 or 4d6kh3'),fi);
 const q=el('div','row');
-[['d4','1d4'],['d6','1d6'],['d8','1d8'],['d10','1d10'],['d12','1d12'],['d20','1d20'],['d100','1d100'],[t('Advantage'),'2d20kh1'],[t('Disadvantage'),'2d20kl1']].forEach(([l,f])=>{const b=el('button',/^d\d+$/.test(l)?'chip raw':'chip',l);b.type='button';b.onclick=()=>{R.f=f;fi.value=f;lastTotal=null;drawOdds();runRl()};q.append(b)});
+[['d4','1d4'],['d6','1d6'],['d8','1d8'],['d10','1d10'],['d12','1d12'],['d20','1d20'],['d100','1d100'],[t('Advantage'),'2d20kh1'],[t('Disadvantage'),'2d20kl1']].forEach(([l,f])=>{const b=el('button',/^d\d+$/.test(l)?'chip raw':'chip',l);b.type='button';b.onclick=()=>{if(R.f!==f)draws.rl.step=0;R.f=f;fi.value=f;lastTotal=null;drawOdds();runRl()};q.append(b)});
 gp('dice',t('Quick roll'),q,1);
 hs=el('p','sub');hb=el('div','hist');hb.setAttribute('role','img');
 const od=el('div','odds');od.append(hs,hb);

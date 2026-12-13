@@ -1,4 +1,4 @@
-(()=>{
+export function initStudio(){
 const $=s=>document.querySelector(s)
 const svg=(path,size=24)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`
 $('.logo').innerHTML='<g stroke="currentColor" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M6 16h6c17 0 19 32 36 32h10l-10-10m10 10L48 58M6 48h6q7 0 13-9M39 24q5-8 11-8h8L48 6m10 10L48 26"/></g>'
@@ -101,4 +101,4 @@ document.addEventListener('click',e=>{if(e.target.closest('main'))stop()},true)
 document.addEventListener('click',e=>{if(e.target.closest('.ball'))play()})
 document.addEventListener('input',e=>{if(e.target.closest('main'))stop()})
 for(const tab of document.querySelectorAll('.nv'))tab.addEventListener('click',place)
-})()
+}

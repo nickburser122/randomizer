@@ -238,6 +238,7 @@ while(out.length<n&&performance.now()-t0<12)out.push(...stream.step(Math.min(CHU
 if(out.length<n){$('#tb-info').textContent=t('Generating {a} of {b} rows ({p}%)',{a:fmt(out.length),b:fmt(n),p:Math.floor(out.length/n*100)});setTimeout(tick,0);return}
 finish(out,n,stream)})()}
 function render(){
+$('#tb-v').dataset.source=tb.seed?'fixed':'table';
 const tbl=$('#tb-t');tbl.textContent='';
 if(tb.hdr&&cols.length){const th=el('thead'),tr=el('tr');cols.forEach(c=>{const h=el('th',NUM.has(c.t)?'n':'',c.name||t('column'));h.scope='col';tr.append(h)});th.append(tr);tbl.append(th)}
 const bd=el('tbody');

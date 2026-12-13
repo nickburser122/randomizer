@@ -105,10 +105,6 @@ if(i<0)next.push(item);else next[i]=item;
 return{list:next,name}}
 export const deletePreset=(list,name)=>list.filter(x=>x.name!==name);
 export const strength=b=>b<40?t('weak'):b<60?t('fair'):b<80?t('good'):b<110?t('strong'):b<128?t('very strong'):t('beyond brute force');
-function reveal(o,s){
-if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-const C='abcdefghijklmnopqrstuvwxyz0123456789!@#$%&*',a=[...s],N=9;let f=0;
-o._iv=setInterval(()=>{f++;if(f>=N){clearInterval(o._iv);o.innerHTML=paint(s);return}const k=Math.floor(a.length*f/N);o.innerHTML=paint(a.map((c,i)=>i<k?c:C[rnd(C.length)]).join(''))},32)}
 export function init(){
 const P={...DEFAULTS};
 restore(P,'rz-p',RULES);
@@ -169,6 +165,7 @@ sync()}buildPw();
 
 let cur=[];
 function gen(anim){
+$('#pw-v').dataset.source={pat:'pattern',words:'words',pron:'syllables'}[P.mode]||'crypto';
 saveJSON('rz-p',P);
 const f={chars:genChars,words:genWords,pin:genPin,pron:genPron,pat:genPattern}[P.mode],r=[];let b=0;
 const o=$('#pw-out');
@@ -178,12 +175,12 @@ if(x&&x.error){o.textContent=t('Fix the pattern below to generate a password.');
 $('#pw-list').textContent='';$('#pw-e').textContent='';$('#pw-m').style.width='0';return}r.push(x.t);b=x.b}
 cur=r;
 if(P.hist)hist('pw',r[0]);
-o.className='big';clearInterval(o._iv);o.innerHTML=paint(r[0]);if(anim)reveal(o,r[0]);
+o.className='big';clearInterval(o._iv);o.innerHTML=paint(r[0]);
 o.style.fontSize=r[0].length>96?'15px':r[0].length>52?'19px':'';
 const l=$('#pw-list');l.textContent='';
-r.slice(1).forEach(s=>{const x=el('button','li');x.innerHTML=paint(s);x.onclick=()=>copy(s,x);l.append(x)});
+r.slice(1).forEach(s=>{const x=el('button','li');x.innerHTML=paint(s);x.onclick=()=>{copy(s,x);if(P.clr)scheduleClear(45000)};l.append(x)});
 const cb=$('#pw-cp');cb.dataset.l=cb.textContent=r.length>1?t('Copy all'):t('Copy');
-const msg=t('{w}, {b} bits of entropy',{w:strength(b),b:Math.round(b)});
+const msg=(b>=110?t('very strong'):strength(b))+' · ≈'+Math.round(b)+' bits';
 $('#pw-e').textContent=msg;announce(r.length>1?t('{n} passwords generated, {s}',{n:r.length,s:msg}):t('Password generated, {s}',{s:msg}));
 const m=$('#pw-m');m.style.width=Math.min(100,b/128*100)+'%';m.className=b>=60?'g1':''}
 $('#pw-g').onclick=function(){spin(this);gen(1)};

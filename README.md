@@ -1,12 +1,12 @@
 # randomizer
 
-## Sandbox edition
+## Interface and draw modes
 
-Open `index.html` at `/` with `studio.css`, `studio.js`, `icons/`, `manifest.webmanifest` and `sw.js` beside it. The original GitHub snapshot at `4e0fa4368dac99c4e34426897ea2d14d2d93ad3f` is not included here. Light, Dark and System are individually selectable. Effects offers Scramble, Ripple or Off, with local preferences `rz-fx` and `rz-duration`. Animation does not generate results. Pick and Roll start in Fresh (Web Crypto). Sequence hashes the seed, section and draw index through the bundled seeded generator. Restart replays from draw one, resetting Pick exclusions. Fixed uses index zero and resets exclusions every draw. Seeds and counters are session-only; seeded coin draws do not count toward the saved tally. Use identical settings and inputs to reproduce seeded results. Passwords and tokens never use these seeded modes. This edition edits the web bundle directly. The upstream build commands and test results below describe that archive, not this edition. Rebuilding from the archive alone will omit the sandbox changes.
+Light, Dark and System are individually selectable, and the initial theme is dark unless a preference is stored. Effects offers Scramble, Ripple or Off, with local preferences `rz-fx` and `rz-duration`; the animation is visual only and never generates results. The layout is responsive, with a shared SVG waveform and reduced-motion support.
 
-All five sections initialize on first use. The interface uses a responsive layout, local fonts, a shared SVG waveform and reduced-motion support. The initial theme is dark unless a preference is stored. Original browser storage keys are unchanged. No database, remote dependencies or deployment. Bump the cache identifier in `sw.js` when updating the assets. Still to verify: browser smoke tests, accessibility, offline updates and field Core Web Vitals. Port changes to the upstream source modules before rebuilding via npm.
+Pick and Roll start in Fresh (Web Crypto). Sequence hashes the seed, section and draw index through the bundled seeded generator. Restart replays from draw one, resetting Pick exclusions. Fixed uses index zero and resets exclusions every draw. Seeds and counters are session-only; seeded coin draws do not count toward the saved tally. Use identical settings and inputs to reproduce seeded results. Passwords and tokens never use these seeded modes.
 
-## Upstream documentation
+Each section is initialized the first time it is opened. Original browser storage keys are unchanged.
 
 Makes passwords, fake-data tables, random picks, dice rolls, tokens, color palettes and placeholder text, all on your device.
 
@@ -65,14 +65,16 @@ src/
     storage.js      get, set, loadJSON, saveJSON, pickValid, restore
     clipboard.js    copy, scheduleClear
     live.js         announce, the screen-reader live region
-    i18n.js         t, tt, fmt, nf, pickLang, setLang, translateDom
+    i18n.js         t, tt, localText, fmt, nf, pickLang, setLang, translateDom
     download.js     getSaver (file download, or the hosted capability), saveMessage
     pwa.js          initPwa: manifest, worker, install prompt
     history.js      hist(tab, text), the drawer, pushItem and cleanItems
-    theme.js        system/light/dark, theme-aware favicon
+    theme.js        light/dark/system selector, theme-aware favicon
   ui/
     controls.js     fld, label, txt, chip, seg, dd, slider, icon, spin
     paint.js        colors password characters by class
+    draws.js        Fresh, Sequence and Fixed controls and drawSource for Pick and Roll
+    studio.js       source badges, Effects menu, waveform and icons, applied last
   features/
     password.js     genChars, genWords, genPron, genPattern, genPin, presets
     table.js        column types T and generators G, readSaved, schema, rowStream, capacity, moveCol, dupCol
@@ -82,7 +84,7 @@ src/
     tools.js        makeTokens, makeUlid, makeKsuid, makePalette, makeLorem
   data/             words.js (EFF list), names.js, places.js, alphabets.js
   lang/             es.js, fr.js, de.js: English text to translation
-  styles/           01-tokens … 06-responsive; file order is cascade order
+  styles/           01-tokens … 07-studio; file order is cascade order
 assets/fonts/       woff2 files, embedded by the build
 assets/icons/       PNG icons for the manifest and iOS
 test/               unit, features, i18n and platform tests (Node), smoke.mjs and parity.mjs (browser), lint.mjs, i18n-keys.mjs
@@ -92,7 +94,7 @@ test/               unit, features, i18n and platform tests (Node), smoke.mjs an
 
 1. Dependencies point one way: `core` ← `ui` ← `features` ← `main`. A feature never imports another feature, except `table.js` using `template.js`.
 2. Logic that decides a result is a top-level exported function that takes its state as an argument and touches no DOM. That is what the unit tests cover. DOM code lives inside the feature's `init()`.
-3. `init()` builds the controls and returns `{refresh}`. `main.js` calls `refresh` once everything exists.
+3. `init()` builds the controls and returns `{refresh}`. `main.js` initializes a section the first time it is shown, then calls its `refresh`.
 4. All randomness comes from `core/rng.js`. Never `Math.random`. Seeding is only available through `withSeed(seed, fn)` or a resumable `seeded(seed)`, which always release the seed, even if the function throws.
 5. Saved state is untrusted. Load it with `restore(target, key, rules)` or `pickValid`, which keep only known keys of the right type and allowed values, or with a feature-specific validator (`readSaved`, `readLists`, `cleanPresets`, `readTally`, `cleanItems`). Never `Object.assign` parsed JSON into state, and never index an object with a stored name without `hasOwnProperty`.
 6. A result worth keeping goes through `hist(tab, text)`. Password results are only passed on when the user turned that option on.
@@ -126,5 +128,5 @@ Every control has an accessible name that contains its visible text; the segment
 - The hosted build is tested against a policy modelled on the documented hosting limits and a mock of the `downloads` capability, not in the real host.
 - Keyboard shortcuts (Space to generate, `c` to copy) work only when nothing is focused, so after clicking a tab press somewhere blank first.
 - Safari on iOS has no install prompt; use Share, then Add to Home Screen.
-- The sandbox edition rejects spaces between adjacent digits in dice formulas rather than combining them.
+- Dice formulas reject spaces between adjacent digits (`2d6 3` is refused rather than read as `2d63`).
 - A table above 2,000 rows is generated in the background; Copy and Save wait until it is finished. The same seed gives the same table however it is chunked.

@@ -1,11 +1,12 @@
 import {copy} from '../core/clipboard.js';
 import {$,el} from '../core/dom.js';
 import {hist} from '../core/history.js';
-import {t} from '../core/i18n.js';
+import {t,localText} from '../core/i18n.js';
 import {announce} from '../core/live.js';
 import {rnd,rf} from '../core/rng.js';
 import {get,saveJSON,restore} from '../core/storage.js';
 import {fld,txt,chip,dd,seg,slider,spin} from '../ui/controls.js';
+import {drawSource} from '../ui/draws.js';
 
 export const MAX_LISTS=20,MAX_NAME=40,MAX_TEXT=20000;
 export const listName=n=>t('List {n}',{n});
@@ -51,8 +52,8 @@ const kSync=()=>pkc.querySelectorAll('[data-k]').forEach(g=>g.hidden=!g.dataset.
 function runPk(){
 const a=parseItems(pkt.value,K.dedupe),o=$('#pk-out'),e=$('#pk-e');
 o.className='big txt';
-if(!a.length){pkcur='';o.className='big empty';o.textContent=t('Paste or type a list below, then press the ball.');e.textContent='';return}
-const {lines,note}=pickResult(a,K,used);
+if(!a.length){pkcur='';o.className='big empty';o.textContent=localText('Add a list to draw.','Añade una lista.','Ajoutez une liste.','Liste hinzufügen.');e.textContent='';return}
+const {lines,note}=drawSource('pk',()=>pickResult(a,K,used),()=>used.clear(),K.mode==='pick'&&a.some(item=>item.w!==1));
 pkcur=lines.join('\n');o.textContent=pkcur;o.classList.toggle('sm',lines.length>1);e.textContent=note;hist('pk',pkcur);announce(lines.join('. '))}
 function drawLists(){
 ls.textContent='';
@@ -88,7 +89,7 @@ const f=fld(t('Saved lists'),box);f.classList.add('full');
 pkt.closest('.f').before(f);
 drawLists()})();
 pkt.value=L.lists[L.cur].text;
-pkt.oninput=()=>{used.clear();L.lists[L.cur].text=pkt.value;saveL();$('#pk-e').textContent=itemsNote(parseItems(pkt.value,K.dedupe).length)};
+pkt.oninput=()=>{pkcur='';$('#pk-out').textContent='';used.clear();L.lists[L.cur].text=pkt.value;saveL();$('#pk-e').textContent=itemsNote(parseItems(pkt.value,K.dedupe).length)};
 $('#pk-g').onclick=function(){spin(this);runPk()};
 $('#pk-cp').onclick=function(){if(pkcur)copy(pkcur,this)};
 return{refresh:()=>runPk()}}

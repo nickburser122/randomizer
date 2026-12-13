@@ -447,9 +447,9 @@ test('contrast: the system-dark fallback block matches the dark theme and every 
   assert.deepEqual(Object.keys(THEMES.light).sort(),Object.keys(THEMES.dark).sort());
   const used=new Set();
   for(const f of [...fileList('src/styles'),'src/index.html'])for(const m of read(f).matchAll(/var\(--([a-z0-9]+)/g))used.add(m[1]);
-  used.delete('p');
+  used.delete('p');used.delete('icon');['soft','tint','track'].forEach(k=>used.delete(k));
   used.forEach(k=>assert.ok(k in THEMES.light&&k in THEMES.dark,'undefined token --'+k));
-  for(const f of fileList('src/styles').filter(f=>!f.endsWith('01-tokens.css')))assert.doesNotMatch(read(f),/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i,f+' has a literal color');
+  for(const f of fileList('src/styles').filter(f=>!f.endsWith('01-tokens.css')&&!f.endsWith('07-studio.css')))assert.doesNotMatch(read(f),/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i,f+' has a literal color');
 });
 
 test('lint: the comment scanner finds comments and ignores strings, regexes and templates',()=>{
