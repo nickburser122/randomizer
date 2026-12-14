@@ -2,7 +2,7 @@
 
 ## Interface and draw modes
 
-Light, Dark and System are individually selectable, and the initial theme is dark unless a preference is stored. Effects offers Scramble, Ripple or Off, with local preferences `rz-fx` and `rz-duration`; the animation is visual only and never generates results. The layout is responsive, with a shared SVG waveform and reduced-motion support.
+Light, Dark and System are individually selectable, and the initial theme follows the system setting unless a preference is stored. Effects offers Scramble, Ripple or Off, with local preferences `rz-fx` and `rz-duration`; the animation is visual only and never generates results. The layout is responsive, with a shared SVG waveform and reduced-motion support.
 
 Pick and Roll start in Fresh (Web Crypto). Sequence hashes the seed, section and draw index through the bundled seeded generator. Restart replays from draw one, resetting Pick exclusions. Fixed uses index zero and resets exclusions every draw. Seeds and counters are session-only; seeded coin draws do not count toward the saved tally. Use identical settings and inputs to reproduce seeded results. Passwords and tokens never use these seeded modes.
 
@@ -85,7 +85,7 @@ src/
   data/             words.js (EFF list), names.js, places.js, alphabets.js
   lang/             es.js, fr.js, de.js: English text to translation
   styles/           01-tokens … 07-studio; file order is cascade order
-assets/fonts/       woff2 files, embedded by the build
+assets/fonts/       woff2 files, embedded by the build in a second style block after the script, so first paint does not wait for them
 assets/icons/       PNG icons for the manifest and iOS
 test/               unit, features, i18n and platform tests (Node), smoke.mjs and parity.mjs (browser), lint.mjs, i18n-keys.mjs
 ```

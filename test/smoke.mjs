@@ -54,7 +54,7 @@ test('survives corrupt or hostile saved state',async()=>{
     {'rz-p':'{"mode":"zzz","count":7,"len":"x","sep":5}','rz-k':'{"mode":"zzz","n":-5}','rz-tk':'{"kind":"zzz","mode":9}','rz-h':'[{"t":"pw","v":1},null]'}
   ]){
     const {page,errors}=await open({storage});
-    assert.deepEqual(errors,[]);assert.equal(await modeLabel(page),'rz-mode' in storage?'System':'Dark');
+    assert.deepEqual(errors,[]);assert.equal(await modeLabel(page),'System');
     assert.ok((await text(page,'#pw-out')).length>0);await tab(page,'tb');assert.ok((await page.$$('#tb-t tbody tr')).length>0);await page.close();
   }
 });
@@ -267,7 +267,7 @@ test('accessibility: segmented controls, nav, theme and history buttons expose t
   await clickText(page,'#pw-ctl .tab','PIN');assert.deepEqual(await pressed('#pw-ctl .tab'),['false','false','true','false','false']);
   assert.deepEqual(await page.$$eval('.nv',b=>b.map(x=>x.getAttribute('aria-current'))),['page','false','false','false','false']);
   await tab(page,'rl');assert.deepEqual(await page.$$eval('.nv',b=>b.map(x=>x.getAttribute('aria-current'))),['false','false','false','page','false']);
-  assert.equal(await modeLabel(page),'Dark');assert.deepEqual(await modePressed(page),['false','true','false']);
+  assert.equal(await modeLabel(page),'System');assert.deepEqual(await modePressed(page),['false','false','true']);
   await chooseTheme(page,'light');assert.equal(await modeLabel(page),'Light');assert.deepEqual(await modePressed(page),['true','false','false']);
   assert.equal(await page.$eval('#sh-o',e=>e.getAttribute('aria-expanded')),'false');
   assert.equal(await page.$eval('.tw',e=>e.tabIndex),0);
@@ -331,7 +331,7 @@ test('accessibility: keyboard focus is visible in both themes and the page can b
     await page.evaluate(()=>{window.__seen=new Set()});
     for(let i=0;i<14;i++){
       await page.keyboard.press('Tab');
-      const r=await page.evaluate(()=>{const e=document.activeElement;window.__seen.add(e);const c=getComputedStyle(e),root=getComputedStyle(document.documentElement).getPropertyValue('--ac').trim(),n=parseInt(root.slice(1),16);return{tag:e.tagName+'#'+e.id+'.'+e.className,style:c.outlineStyle,w:parseFloat(c.outlineWidth),color:c.outlineColor,ac:'rgb('+[n>>16,n>>8&255,n&255].join(', ')+')'}});
+      const r=await page.evaluate(()=>{const e=document.activeElement;window.__seen.add(e);const c=getComputedStyle(e),root=c.getPropertyValue('--ac').trim(),n=parseInt(root.slice(1),16);return{tag:e.tagName+'#'+e.id+'.'+e.className,style:c.outlineStyle,w:parseFloat(c.outlineWidth),color:c.outlineColor,ac:'rgb('+[n>>16,n>>8&255,n&255].join(', ')+')'}});
       assert.equal(r.style,'solid',scheme+' '+r.tag);assert.ok(r.w>=2,scheme+' '+r.tag);assert.equal(r.color,r.ac,scheme+' '+r.tag);
     }
     assert.equal(await page.evaluate(()=>window.__seen.size),14);assert.deepEqual(errors,[]);await page.close();
@@ -563,7 +563,7 @@ test('translation: with a pseudo language every interface string goes through th
   const bad=[];
   for(const t of TABS){await tab(page,t);bad.push(...(await untranslated(page)).map(x=>t+' '+x))}
   assert.deepEqual([...new Set(bad)],[]);
-  assert.equal(await modeLabel(page),'\u27e6Dark\u27e7');
+  assert.equal(await modeLabel(page),'\u27e6System\u27e7');
   assert.deepEqual(errors,[]);await page.close();
 });
 test('translation: messages, errors and empty states are translated too',async()=>{
@@ -605,7 +605,7 @@ test('language: choosing a language in the header switches the interface and is 
   const go=page.waitForNavigation();await clickText(page,'#lang .dd-o','Español');await go;await sleep(300);
   assert.equal(await page.evaluate(()=>localStorage.getItem('rz-lang')),'es');assert.equal(await page.evaluate(()=>document.documentElement.lang),'es');
   assert.deepEqual(await nav(page),['Contraseña','Tabla','Elegir','Tirar','Utilidades']);assert.equal(await text(page,'#lang .dd-b'),'Español');assert.equal(await page.$eval('#lang .dd-b',e=>e.getAttribute('aria-label')),'Idioma: Español');
-  assert.equal(await text(page,'#sh-o'),'Historial');assert.equal(await text(page,'#pw-cp'),'Copiar');assert.equal(await modeLabel(page),'Oscuro');
+  assert.equal(await text(page,'#sh-o'),'Historial');assert.equal(await text(page,'#pw-cp'),'Copiar');assert.equal(await modeLabel(page),'Sistema');
   await tab(page,'tb');assert.match(await text(page,'#tb-info'),/^20 filas, 5 columnas$/);assert.equal(await text(page,'#tb-dl'),'Guardar archivo');
   await setValue(page,'#tb-rows input.num','1');await sleep(100);assert.equal(await text(page,'#tb-info'),'1 fila, 5 columnas');
   await setValue(page,'#tb-rows input.num','12345');await waitFor(page,()=>/12\.?345 filas|12 345 filas|12345 filas/.test(document.querySelector('#tb-info').textContent));
@@ -678,7 +678,7 @@ async function openHttp(url,{width=390,height=844}={}){
   return{page,errors,outside};
 }
 const cacheKeys=page=>page.evaluate(()=>caches.keys());
-const fontCheck=page=>page.evaluate(async()=>{const r={};for(const f of ['500 14px "Instrument Sans"','500 14px "Geist Mono"','20px "Instrument Serif"']){await document.fonts.load(f).catch(()=>[]);r[f]=document.fonts.check(f)}return r});
+const fontCheck=page=>page.evaluate(async()=>{const r={};for(const f of ['500 14px "Instrument Sans"','500 14px "Geist Mono"']){await document.fonts.load(f).catch(()=>[]);r[f]=document.fonts.check(f)}return r});
 
 test('hosting: the real security headers are applied and the page, fonts and files all work under them',async()=>{
   const s=await serve();
@@ -686,7 +686,7 @@ test('hosting: the real security headers are applied and the page, fonts and fil
     const {page,errors,outside}=await openHttp(s.url+'/');
     assert.deepEqual(await nav(page),['Password','Table','Pick','Roll','Tools']);assert.match(await text(page,'#pw-e'),/ · ≈\d+ bits$/);
     await page.click('#pw-g');await tab(page,'tb');assert.match(await text(page,'#tb-info'),/^20 rows, 5 columns$/);await tab(page,'tk');await clickText(page,'#tk-ctl .tab','Color palette');assert.equal((await page.$$('#tk-sw .cp')).length,5);
-    assert.deepEqual(await fontCheck(page),{'500 14px "Instrument Sans"':true,'500 14px "Geist Mono"':true,'20px "Instrument Serif"':true});
+    assert.deepEqual(await fontCheck(page),{'500 14px "Instrument Sans"':true,'500 14px "Geist Mono"':true});
     assert.deepEqual(await page.evaluate(()=>window.__v),[]);assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
     await page.close();
     const p2=await serve({patch:(name,body)=>name==='index.html'?body.replace('</body>','<script>try{eval("1");window.__ev="allowed"}catch(e){window.__ev=e.name}fetch("https://example.com/x").then(()=>{window.__net="allowed"},()=>{window.__net="blocked"});new Image().src="https://example.com/i.png"</script></body>'):null});
@@ -779,7 +779,7 @@ test('hosted: the page works under a host policy modelled on the documented limi
     assert.deepEqual(await nav(page),['Password','Table','Pick','Roll','Tools']);
     await tab(page,'tb');await setValue(page,'#tb-rows input.num','3000');await waitFor(page,()=>/^3,000 rows/.test(document.querySelector('#tb-info').textContent));
     await tab(page,'rl');await page.click('#rl-g');await tab(page,'tk');await page.click('#tk-g');
-    assert.deepEqual(await fontCheck(page),{'500 14px "Instrument Sans"':true,'500 14px "Geist Mono"':true,'20px "Instrument Serif"':true});
+    assert.deepEqual(await fontCheck(page),{'500 14px "Instrument Sans"':true,'500 14px "Geist Mono"':true});
     assert.deepEqual(await page.evaluate(()=>window.__v),[]);assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);await page.close();
     const f=await openHttp(s.url+'/artifact.html');await f.page.close();
   }finally{await s.close()}
@@ -818,7 +818,7 @@ test('shell: Space generates and c copies on every tab, and neither gets in the 
 test('shell: the chosen tab and theme are remembered, and the three theme buttons set them',async()=>{
   const {page,errors}=await open();
   const mode=async()=>({label:await modeLabel(page),pressed:await modePressed(page),theme:await page.evaluate(()=>document.documentElement.dataset.theme),saved:await page.evaluate(()=>localStorage.getItem('rz-mode'))});
-  assert.deepEqual(await mode(),{label:'Dark',pressed:['false','true','false'],theme:'dark',saved:null});
+  assert.deepEqual(await mode(),{label:'System',pressed:['false','false','true'],theme:'light',saved:null});
   await chooseTheme(page,'light');assert.deepEqual(await mode(),{label:'Light',pressed:['true','false','false'],theme:'light',saved:'light'});
   await chooseTheme(page,'dark');assert.deepEqual(await mode(),{label:'Dark',pressed:['false','true','false'],theme:'dark',saved:'dark'});
   const ico=decodeURIComponent((await page.$eval('#ico',e=>e.href)).replace('data:image/svg+xml,',''));const ac=await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--ac').trim());assert.ok(ico.includes(ac),ico);

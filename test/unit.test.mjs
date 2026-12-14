@@ -465,5 +465,5 @@ test('lint: no source, test or build file contains a comment or Math.random',()=
   for(const f of fileList('src').filter(f=>f.endsWith('.js')))assert.doesNotMatch(read(f),/Math\s*\.\s*random/,f);
   for(const f of fileList('src/styles'))assert.deepEqual(findCssComments(read(f)),[],f);
   const html=read('src/index.html');assert.doesNotMatch(html,/<!--/);
-  assert.deepEqual(html.match(/\/\*[^*]*\*\//g),['/*CSS*/','/*JS*/']);
+  assert.deepEqual(html.match(/\/\*[^*]*\*\//g),['/*CSS*/','/*JS*/','/*FONTS*/']);
 });

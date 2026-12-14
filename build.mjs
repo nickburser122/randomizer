@@ -4,8 +4,7 @@ import {createHash} from 'node:crypto';
 
 const FONTS={
   'instrument-sans':'Instrument Sans',
-  'geist-mono':'Geist Mono',
-  'instrument-serif':'Instrument Serif'
+  'geist-mono':'Geist Mono'
 };
 const arg=process.argv.find(a=>a.startsWith('--target='));
 const targets=arg?[arg.slice(9)]:['web','artifact'];
@@ -27,7 +26,7 @@ const faces=readdirSync('assets/fonts').filter(f=>f.endsWith('.woff2')).sort().m
 }).join('\n');
 
 const tpl=readFileSync('src/index.html','utf8');
-for(const t of ['/*CSS*/','/*JS*/'])if(tpl.split(t).length!==2)throw new Error('Template placeholder '+t+' must appear exactly once');
+for(const t of ['/*CSS*/','/*JS*/','/*FONTS*/'])if(tpl.split(t).length!==2)throw new Error('Template placeholder '+t+' must appear exactly once');
 
 const HEAD={
   web:`<meta name="theme-color" media="(prefers-color-scheme: light)" content="${BG.light}">
@@ -71,7 +70,7 @@ const over=[];
 for(const target of targets){
   const bundle=await build({entryPoints:['src/main.js'],bundle:true,minify:true,format:'iife',target:'es2020',write:false,legalComments:'none',define:{RZ_TARGET:JSON.stringify(target)}});
   const js=bundle.outputFiles[0].text.trim();
-  let html=tpl.split('/*CSS*/').join(faces+'\n'+css).split('/*JS*/').join(js);
+  let html=tpl.split('/*CSS*/').join(css).split('/*FONTS*/').join(faces).split('/*JS*/').join(js);
   if(HEAD[target])html=html.replace('</head>',HEAD[target]+'</head>');
   const external=(html.replace(/data:[^)"']+/g,'').match(/https?:\/\/[^\s"')<>]+/g)||[]).filter(u=>u!=='http://www.w3.org/2000/svg');
   if(external.length)throw new Error('External URLs found: '+external.join(', '));
