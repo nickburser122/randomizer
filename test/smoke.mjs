@@ -30,6 +30,9 @@ async function open({width=390,height=844,scheme='light',storage={},langs=null,u
   await page.goto(url);await sleep(300);
   return{page,errors,external};
 }
+const modeLabel=page=>page.$eval('#mode',e=>e.getAttribute('aria-label'));
+const modePressed=page=>page.$$eval('#mode button',b=>b.map(x=>x.getAttribute('aria-pressed')));
+const chooseTheme=async(page,k)=>{await page.click(`#mode [data-theme-choice="${k}"]`);await sleep(60)};
 const tab=async(page,t)=>{await page.click(`.nv[data-t="${t}"]`);await sleep(80)};
 const away=page=>page.evaluate(()=>document.activeElement&&document.activeElement.blur());
 const text=(page,sel)=>page.$eval(sel,e=>e.textContent);
@@ -51,19 +54,19 @@ test('survives corrupt or hostile saved state',async()=>{
     {'rz-p':'{"mode":"zzz","count":7,"len":"x","sep":5}','rz-k':'{"mode":"zzz","n":-5}','rz-tk':'{"kind":"zzz","mode":9}','rz-h':'[{"t":"pw","v":1},null]'}
   ]){
     const {page,errors}=await open({storage});
-    assert.deepEqual(errors,[]);assert.equal(await text(page,'#mode'),'System');
-    assert.ok((await page.$$('#tb-t tbody tr')).length>0);assert.ok((await text(page,'#pw-out')).length>0);await page.close();
+    assert.deepEqual(errors,[]);assert.equal(await modeLabel(page),'rz-mode' in storage?'System':'Dark');
+    assert.ok((await text(page,'#pw-out')).length>0);await tab(page,'tb');assert.ok((await page.$$('#tb-t tbody tr')).length>0);await page.close();
   }
 });
 test('theme follows the system, the toggle overrides it, and the icon follows the theme',async()=>{
-  const {page,errors}=await open({scheme:'dark'});
+  const {page,errors}=await open({scheme:'dark',storage:{'rz-mode':'system'}});
   const theme=()=>page.evaluate(()=>document.documentElement.dataset.theme),icon=()=>page.$eval('#ico',e=>e.href);
   assert.equal(await theme(),'dark');const dark=await icon();
   await page.emulateMediaFeatures([{name:'prefers-color-scheme',value:'light'}]);await sleep(150);
   assert.equal(await theme(),'light');assert.notEqual(await icon(),dark);
-  await page.click('#mode');assert.equal(await text(page,'#mode'),'Light');
-  await page.click('#mode');assert.equal(await text(page,'#mode'),'Dark');assert.equal(await theme(),'dark');
-  await page.click('#mode');assert.equal(await text(page,'#mode'),'System');assert.equal(await theme(),'light');
+  await chooseTheme(page,'light');assert.equal(await modeLabel(page),'Light');assert.equal(await theme(),'light');
+  await chooseTheme(page,'dark');assert.equal(await modeLabel(page),'Dark');assert.equal(await theme(),'dark');
+  await chooseTheme(page,'system');assert.equal(await modeLabel(page),'System');assert.equal(await theme(),'light');
   assert.deepEqual(errors,[]);await page.close();
 });
 test('password: presets, modes and hiding',async()=>{
@@ -101,7 +104,7 @@ test('pick, roll and tools',async()=>{
   await clickText(page,'#pk-ctl .tab','Teams');assert.match(await text(page,'#pk-out'),/^Team 1: .*\nTeam 2: /);
   await clickText(page,'#pk-ctl .tab','Shuffle');assert.match(await text(page,'#pk-out'),/^1\. /);
   await tab(page,'rl');assert.match(await text(page,'#rl-out'),/^\d+$/);
-  await setValue(page,'#rl-ctl input.in:not(.num)','oops');await page.focus('#rl-ctl input.in:not(.num)');await page.keyboard.press('Enter');
+  await setValue(page,'#rl-ctl .f:not(.draw-control) input.in:not(.num)','oops');await page.focus('#rl-ctl .f:not(.draw-control) input.in:not(.num)');await page.keyboard.press('Enter');
   assert.ok(await page.$('#rl-out.empty'));
   await clickText(page,'#rl-ctl .chip','d20');assert.ok(await page.$('#rl-out:not(.empty)'));
   await clickText(page,'#rl-ctl .tab','Coin');await page.click('#rl-g');assert.match(await text(page,'#rl-out'),/^(Heads|Tails)$/);
@@ -137,7 +140,7 @@ test('password: pronounceable mode shows its controls and a strength reading',as
   const {page,errors}=await open();
   await clickText(page,'#pw-ctl .tab','Pronounceable');
   assert.match(await text(page,'#pw-out'),/^[A-Z][a-z]{5}(-[A-Z][a-z]{5}){3}-\d{4}$/);
-  assert.match(await text(page,'#pw-e'),/^(fair|good|strong|very strong), \d+ bits of entropy$/);
+  assert.match(await text(page,'#pw-e'),/^(fair|good|strong|very strong) · ≈\d+ bits$/);
   const visible=await page.evaluate(()=>[...document.querySelectorAll('#pw-ctl .f')].filter(f=>!f.hidden).map(f=>f.querySelector('.lb').textContent));
   assert.deepEqual(visible,['Type','Quick start','Syllables','Grouping','Style','Privacy','How many','Site presets']);
   await clickText(page,'#pw-ctl .chip','Add 4 digits');await clickText(page,'#pw-ctl .chip','Capitalize');
@@ -159,7 +162,7 @@ test('password: the pronounceable tabs fit a narrow phone',async()=>{
 });
 test('roll: several dice terms, exploding dice and a clear breakdown',async()=>{
   const {page,errors}=await open();await tab(page,'rl');
-  const roll=async f=>{await setValue(page,'#rl-ctl input.in:not(.num)',f);await page.focus('#rl-ctl input.in:not(.num)');await page.keyboard.press('Enter')};
+  const roll=async f=>{await setValue(page,'#rl-ctl .f:not(.draw-control) input.in:not(.num)',f);await page.focus('#rl-ctl .f:not(.draw-control) input.in:not(.num)');await page.keyboard.press('Enter')};
   await roll('2d6+1d4+3');
   assert.match(await text(page,'#rl-out'),/^\d+$/);assert.match(await text(page,'#rl-e'),/^2d6 \[\d, \d\] = \d+ \+ 1d4 \[\d\] = \d \+ 3$/);
   const n=+await text(page,'#rl-out');assert.ok(n>=6&&n<=19);
@@ -264,8 +267,8 @@ test('accessibility: segmented controls, nav, theme and history buttons expose t
   await clickText(page,'#pw-ctl .tab','PIN');assert.deepEqual(await pressed('#pw-ctl .tab'),['false','false','true','false','false']);
   assert.deepEqual(await page.$$eval('.nv',b=>b.map(x=>x.getAttribute('aria-current'))),['page','false','false','false','false']);
   await tab(page,'rl');assert.deepEqual(await page.$$eval('.nv',b=>b.map(x=>x.getAttribute('aria-current'))),['false','false','false','page','false']);
-  assert.match(await page.$eval('#mode',e=>e.getAttribute('aria-label')),/^Theme: System\. /);
-  await page.click('#mode');assert.match(await page.$eval('#mode',e=>e.getAttribute('aria-label')),/^Theme: Light\. /);
+  assert.equal(await modeLabel(page),'Dark');assert.deepEqual(await modePressed(page),['false','true','false']);
+  await chooseTheme(page,'light');assert.equal(await modeLabel(page),'Light');assert.deepEqual(await modePressed(page),['true','false','false']);
   assert.equal(await page.$eval('#sh-o',e=>e.getAttribute('aria-expanded')),'false');
   assert.equal(await page.$eval('.tw',e=>e.tabIndex),0);
   const labelled=await page.$$eval('#rl-ctl .f',fs=>fs.every(f=>{const id=f.querySelector('.lb').id;return id&&[...f.querySelectorAll('input,[role=group]')].every(c=>c.getAttribute('aria-labelledby')===id||c.getAttribute('aria-label'))}));
@@ -310,7 +313,7 @@ test('accessibility: results are announced in a live region without reading out 
   assert.equal(await page.$eval('#live',e=>e.getAttribute('aria-live')),'polite');assert.equal(await live(),'');
   await page.click('#pw-g');await sleep(150);
   const pw=await text(page,'#pw-out'),said=await live();
-  assert.match(said,/^Password generated, [a-z ]+, \d+ bits of entropy$/);assert.ok(!said.includes(pw));
+  assert.match(said,/^Password generated, [a-z ]+ · ≈\d+ bits$/);assert.ok(!said.includes(pw));
   await tab(page,'tk');await page.click('#tk-g');await sleep(150);
   const tk=await text(page,'#tk-out'),saidT=await live();assert.match(saidT,/^Token generated, \d+ bits of entropy$/);assert.ok(!saidT.includes(tk));
   await tab(page,'rl');await page.click('#rl-g');await sleep(150);assert.match(await live(),/^Rolled \d+\. /);
@@ -393,7 +396,7 @@ test('password: pattern mode follows the pattern, explains mistakes and reports 
   const {page,errors}=await open();await clickText(page,'#pw-ctl .tab','Pattern');
   assert.deepEqual(await labels(page,'#pw-ctl'),['Type','Quick start','Pattern','Examples','Classes','Privacy','How many','Site presets']);
   assert.match(await text(page,'#pw-out'),/^[BCDFGHJKLMNPQRSTVWXYZ][aeiou][a-z]{2}-[BCDFGHJKLMNPQRSTVWXYZ][aeiou][a-z]{2}-\d{4}$/);
-  await setField(page,'#pw-ctl','Pattern','LLLL-9999');assert.match(await text(page,'#pw-out'),/^[A-Z]{4}-\d{4}$/);assert.equal(await text(page,'#pw-e'),'weak, 32 bits of entropy');
+  await setField(page,'#pw-ctl','Pattern','LLLL-9999');assert.match(await text(page,'#pw-out'),/^[A-Z]{4}-\d{4}$/);assert.equal(await text(page,'#pw-e'),'weak · ≈32 bits');
   await setField(page,'#pw-ctl','Pattern','x');assert.ok(await page.$('#pw-out.empty'));assert.match(await text(page,'#pw-out'),/^Fix the pattern below/);
   assert.match(await field(page,'#pw-ctl','Pattern','return f.querySelector(".err").textContent'),/Unknown class “x”/);assert.equal(await field(page,'#pw-ctl','Pattern','return f.querySelector(".err").hidden'),false);assert.equal(await text(page,'#pw-e'),'');
   await btn(page,'#pw-ctl .chip','hhhh-hhhh');assert.match(await text(page,'#pw-out'),/^[0-9a-f]{4}-[0-9a-f]{4}$/);assert.equal(await field(page,'#pw-ctl','Pattern','return f.querySelector(".err").hidden'),true);assert.equal(await field(page,'#pw-ctl','Pattern','return f.querySelector("input").value'),'hhhh-hhhh');
@@ -446,11 +449,11 @@ test('roll: odds are shown and update with the formula, and the rolled value is 
   assert.equal(await page.$eval('#rl-ctl .hist',e=>e.getAttribute('role')),'img');assert.equal(await page.$eval('#rl-ctl .hist',e=>e.getAttribute('aria-label')),await odds());
   await page.click('#rl-g');assert.equal((await page.$$('#rl-ctl .hist i.on')).length,1);
   const rolled=+await text(page,'#rl-out');assert.equal(await page.$eval('#rl-ctl .hist i.on',e=>+e.dataset.lo),rolled);
-  await setValue(page,'#rl-ctl input.in:not(.num)','4d6kh3');await waitFor(page,()=>/Estimated from 20,000 simulated rolls\.$/.test(document.querySelector('#rl-ctl .odds .sub').textContent));
+  await setValue(page,'#rl-ctl .f:not(.draw-control) input.in:not(.num)','4d6kh3');await waitFor(page,()=>/Estimated from 20,000 simulated rolls\.$/.test(document.querySelector('#rl-ctl .odds .sub').textContent));
   assert.match(await odds(),/^Range 3 to 18, average 12\.\d+, spread 2\.\d+\. Estimated from 20,000 simulated rolls\.$/);
-  await setValue(page,'#rl-ctl input.in:not(.num)','1d6!');await waitFor(page,()=>/1 or more/.test(document.querySelector('#rl-ctl .odds .sub').textContent));
-  await setValue(page,'#rl-ctl input.in:not(.num)','oops');await waitFor(page,()=>/Try a formula/.test(document.querySelector('#rl-ctl .odds .sub').textContent));assert.equal(await page.$eval('#rl-ctl .hist',e=>e.hidden),true);
-  await setValue(page,'#rl-ctl input.in:not(.num)','d20+5');await waitFor(page,()=>/^Range 6 to 25/.test(document.querySelector('#rl-ctl .odds .sub').textContent));assert.equal(await page.$eval('#rl-ctl .hist',e=>e.hidden),false);
+  await setValue(page,'#rl-ctl .f:not(.draw-control) input.in:not(.num)','1d6!');await waitFor(page,()=>/1 or more/.test(document.querySelector('#rl-ctl .odds .sub').textContent));
+  await setValue(page,'#rl-ctl .f:not(.draw-control) input.in:not(.num)','oops');await waitFor(page,()=>/Try a formula/.test(document.querySelector('#rl-ctl .odds .sub').textContent));assert.equal(await page.$eval('#rl-ctl .hist',e=>e.hidden),true);
+  await setValue(page,'#rl-ctl .f:not(.draw-control) input.in:not(.num)','d20+5');await waitFor(page,()=>/^Range 6 to 25/.test(document.querySelector('#rl-ctl .odds .sub').textContent));assert.equal(await page.$eval('#rl-ctl .hist',e=>e.hidden),false);
   assert.deepEqual(errors,[]);await page.close();
 });
 test('roll: the coin tally is kept, shown and can be reset',async()=>{
@@ -560,7 +563,7 @@ test('translation: with a pseudo language every interface string goes through th
   const bad=[];
   for(const t of TABS){await tab(page,t);bad.push(...(await untranslated(page)).map(x=>t+' '+x))}
   assert.deepEqual([...new Set(bad)],[]);
-  assert.match(await text(page,'#mode'),/^\u27e6System\u27e7$/);assert.match(await page.$eval('#mode',e=>e.getAttribute('aria-label')),/^\u27e6Theme: \u27e6System\u27e7\. Press to change\.\u27e7$/);
+  assert.equal(await modeLabel(page),'\u27e6Dark\u27e7');
   assert.deepEqual(errors,[]);await page.close();
 });
 test('translation: messages, errors and empty states are translated too',async()=>{
@@ -577,8 +580,8 @@ test('translation: messages, errors and empty states are translated too',async()
   await page.evaluate(()=>{const c=document.querySelectorAll('#cols .col')[2],i=c.querySelector('input:not(.num)');});
   await tab(page,'pk');await setValue(page,'#pk-t','');await page.click('#pk-g');await check('pick empty');
   await btn(page,'#pk-ctl .btn','⟦Delete list⟧');await check('delete armed');
-  await tab(page,'rl');await setValue(page,'#rl-ctl input.in:not(.num)','oops');await sleep(300);await check('dice error');
-  await setValue(page,'#rl-ctl input.in:not(.num)','4d6kh3');await sleep(500);await check('dice odds estimate');
+  await tab(page,'rl');await setValue(page,'#rl-ctl .f:not(.draw-control) input.in:not(.num)','oops');await sleep(300);await check('dice error');
+  await setValue(page,'#rl-ctl .f:not(.draw-control) input.in:not(.num)','4d6kh3');await sleep(500);await check('dice odds estimate');
   await clickText(page,'#rl-ctl .tab','⟦Coin⟧');await check('coin');
   await clickText(page,'#rl-ctl .tab','⟦Number⟧');await check('number');
   await tab(page,'tk');await clickText(page,'#tk-ctl .tab','⟦Color palette⟧');await check('palette');await clickText(page,'#tk-ctl .tab','⟦Lorem text⟧');await check('lorem');
@@ -588,7 +591,7 @@ test('translation: messages, errors and empty states are translated too',async()
 
 const nav=page=>page.$$eval('.nv span',s=>s.map(x=>x.textContent));
 test('language: the browser language chooses the interface and the page language',async()=>{
-  for(const [langs,html,labels,sample] of [[['fr-CA','en'],'fr',['Mot de passe','Tableau','Choisir','Lancer','Outils'],/^(faible|correct|bon|fort|très fort|hors de portée de la force brute), \d+ bits d’entropie$/],[['de-DE'],'de',['Passwort','Tabelle','Auswahl','Würfeln','Werkzeuge'],/^(schwach|mittel|gut|stark|sehr stark|jenseits von Brute Force), \d+ Bit Entropie$/],[['es-ES','en'],'es',['Contraseña','Tabla','Elegir','Tirar','Utilidades'],/^(débil|aceptable|buena|fuerte|muy fuerte|a prueba de fuerza bruta), \d+ bits de entropía$/],[['ja'],'en',['Password','Table','Pick','Roll','Tools'],/^(weak|fair|good|strong|very strong|beyond brute force), \d+ bits of entropy$/]]){
+  for(const [langs,html,labels,sample] of [[['fr-CA','en'],'fr',['Mot de passe','Tableau','Choisir','Lancer','Outils'],/^(faible|correct|bon|fort|très fort|hors de portée de la force brute) · ≈\d+ bits$/],[['de-DE'],'de',['Passwort','Tabelle','Auswahl','Würfeln','Werkzeuge'],/^(schwach|mittel|gut|stark|sehr stark|jenseits von Brute Force) · ≈\d+ bits$/],[['es-ES','en'],'es',['Contraseña','Tabla','Elegir','Tirar','Utilidades'],/^(débil|aceptable|buena|fuerte|muy fuerte|a prueba de fuerza bruta) · ≈\d+ bits$/],[['ja'],'en',['Password','Table','Pick','Roll','Tools'],/^(weak|fair|good|strong|very strong|beyond brute force) · ≈\d+ bits$/]]){
     const {page,errors}=await open({langs});
     assert.equal(await page.evaluate(()=>document.documentElement.lang),html);assert.deepEqual(await nav(page),labels);assert.match(await text(page,'#pw-e'),sample);
     assert.equal(await page.$eval('.nav',e=>e.getAttribute('aria-label')),{fr:'Sections',de:'Bereiche',es:'Secciones',en:'Sections'}[html]);
@@ -602,7 +605,7 @@ test('language: choosing a language in the header switches the interface and is 
   const go=page.waitForNavigation();await clickText(page,'#lang .dd-o','Español');await go;await sleep(300);
   assert.equal(await page.evaluate(()=>localStorage.getItem('rz-lang')),'es');assert.equal(await page.evaluate(()=>document.documentElement.lang),'es');
   assert.deepEqual(await nav(page),['Contraseña','Tabla','Elegir','Tirar','Utilidades']);assert.equal(await text(page,'#lang .dd-b'),'Español');assert.equal(await page.$eval('#lang .dd-b',e=>e.getAttribute('aria-label')),'Idioma: Español');
-  assert.equal(await text(page,'#sh-o'),'Historial');assert.equal(await text(page,'#pw-cp'),'Copiar');assert.match(await page.$eval('#mode',e=>e.getAttribute('aria-label')),/^Tema: /);
+  assert.equal(await text(page,'#sh-o'),'Historial');assert.equal(await text(page,'#pw-cp'),'Copiar');assert.equal(await modeLabel(page),'Oscuro');
   await tab(page,'tb');assert.match(await text(page,'#tb-info'),/^20 filas, 5 columnas$/);assert.equal(await text(page,'#tb-dl'),'Guardar archivo');
   await setValue(page,'#tb-rows input.num','1');await sleep(100);assert.equal(await text(page,'#tb-info'),'1 fila, 5 columnas');
   await setValue(page,'#tb-rows input.num','12345');await waitFor(page,()=>/12\.?345 filas|12 345 filas|12345 filas/.test(document.querySelector('#tb-info').textContent));
@@ -630,7 +633,7 @@ test('language: results, plurals and messages read correctly in each language',a
     const {page,errors}=await open({storage:{'rz-lang':l}});
     await tab(page,'tb');assert.match(await text(page,'#tb-info'),e.tb,l);await setValue(page,'#tb-rows input.num','1');await sleep(100);assert.equal(await text(page,'#tb-info'),e.count,l);
     await tab(page,'rl');assert.match(await page.$eval('#rl-ctl .odds .sub',x=>x.textContent),e.odds,l);
-    await page.evaluate(()=>[...document.querySelectorAll('#rl-ctl .tab')][1].click());assert.match(await text(page,'#rl-e'),e.coin,l);
+    await page.evaluate(()=>[...document.querySelectorAll('#rl-ctl .f:not(.draw-control) .tab')][1].click());assert.match(await text(page,'#rl-e'),e.coin,l);
     await tab(page,'pw');await page.evaluate(()=>[...document.querySelectorAll('#pw-ctl .tab')][4].click());
     await setField(page,'#pw-ctl',await page.evaluate(()=>[...document.querySelectorAll('#pw-ctl .f')].find(f=>!f.hidden&&f.querySelector('input.in'))&&[...document.querySelectorAll('#pw-ctl .f')].filter(f=>!f.hidden&&f.querySelector('input.in'))[0].querySelector('.lb').textContent),'x');
     assert.match(await text(page,'#pw-out'),e.pat,l);assert.match(await page.$eval('#pw-ctl .err:not([hidden])',x=>x.textContent),e.perr,l);
@@ -681,7 +684,7 @@ test('hosting: the real security headers are applied and the page, fonts and fil
   const s=await serve();
   try{
     const {page,errors,outside}=await openHttp(s.url+'/');
-    assert.deepEqual(await nav(page),['Password','Table','Pick','Roll','Tools']);assert.match(await text(page,'#pw-e'),/bits of entropy$/);
+    assert.deepEqual(await nav(page),['Password','Table','Pick','Roll','Tools']);assert.match(await text(page,'#pw-e'),/ · ≈\d+ bits$/);
     await page.click('#pw-g');await tab(page,'tb');assert.match(await text(page,'#tb-info'),/^20 rows, 5 columns$/);await tab(page,'tk');await clickText(page,'#tk-ctl .tab','Color palette');assert.equal((await page.$$('#tk-sw .cp')).length,5);
     assert.deepEqual(await fontCheck(page),{'500 14px "Instrument Sans"':true,'500 14px "Geist Mono"':true,'20px "Instrument Serif"':true});
     assert.deepEqual(await page.evaluate(()=>window.__v),[]);assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
@@ -710,7 +713,7 @@ test('install: the service worker caches the app, it works offline, and it updat
     const inst=await cdp.send('Page.getInstallabilityErrors');
     assert.ok(Array.isArray(inst.installabilityErrors),JSON.stringify(inst));assert.deepEqual(inst.installabilityErrors,[],JSON.stringify(inst));
     await page.setOfflineMode(true);await page.reload();await sleep(500);
-    assert.deepEqual(await nav(page),['Password','Table','Pick','Roll','Tools']);await page.click('#pw-g');assert.match(await text(page,'#pw-e'),/bits of entropy$/);
+    assert.deepEqual(await nav(page),['Password','Table','Pick','Roll','Tools']);await page.click('#pw-g');assert.match(await text(page,'#pw-e'),/ · ≈\d+ bits$/);
     assert.equal(await page.evaluate(()=>!!navigator.serviceWorker.controller),true);
     await page.setOfflineMode(false);
     s.state.patch=(name,body)=>name==='index.html'?body.replace('<title>randomizer</title>','<title>randomizer v2</title>'):name==='sw.js'?body.replace(/rz-[0-9a-f]{12}/,'rz-0000updated'):null;
@@ -785,7 +788,7 @@ test('hosted: the page works under a host policy modelled on the documented limi
     const {page,errors}=await openHttp(blocked.url+'/artifact.html');
     const v=await page.evaluate(()=>window.__v);assert.ok(v.some(x=>x.startsWith('font-src')),JSON.stringify(v));
     assert.equal((await fontCheck(page))['500 14px "Instrument Sans"'],false);
-    assert.deepEqual(await nav(page),['Password','Table','Pick','Roll','Tools']);await page.click('#pw-g');assert.match(await text(page,'#pw-e'),/bits of entropy$/);
+    assert.deepEqual(await nav(page),['Password','Table','Pick','Roll','Tools']);await page.click('#pw-g');assert.match(await text(page,'#pw-e'),/ · ≈\d+ bits$/);
     const fams=await page.evaluate(()=>[getComputedStyle(document.body).fontFamily,getComputedStyle(document.querySelector('#pw-out')).fontFamily]);
     assert.match(fams[0],/system-ui|sans-serif/);assert.match(fams[1],/monospace/);
     assert.ok(errors.every(e=>/font|Content Security Policy/i.test(e)),errors.join('|'));await page.close();
@@ -808,33 +811,32 @@ test('shell: Space generates and c copies on every tab, and neither gets in the 
   await tab(page,'pk');await away(page);await page.type('#pk-t','Ana\nBen');await page.$eval('#pk-t',e=>e.blur());await page.keyboard.press('Space');await sleep(60);assert.match(await text(page,'#pk-out'),/^(Ana|Ben)$/);await page.keyboard.press('c');await sleep(100);assert.equal(await last(),await text(page,'#pk-out'));
   await tab(page,'tb');await away(page);await page.keyboard.press('c');await sleep(100);assert.match(await last(),/^id\tname\temail\tscore\tstatus\n1\t/);
   await tab(page,'tk');await away(page);await page.keyboard.press('Space');await sleep(60);await page.keyboard.press('c');await sleep(100);assert.equal(await last(),await text(page,'#tk-out'));
-  await page.focus('#mode');await page.keyboard.press('Space');await sleep(100);assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme!==undefined),true);
+  await page.focus('#mode button');await page.keyboard.press('Space');await sleep(100);assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme!==undefined),true);
   await page.evaluate(()=>{document.activeElement.blur();window.scrollTo(0,0)});await page.evaluate(()=>{document.body.style.minHeight='3000px'});await page.keyboard.press('Space');await sleep(100);assert.equal(await page.evaluate(()=>scrollY),0);
   assert.deepEqual(errors,[]);await page.close();
 });
-test('shell: the chosen tab and theme are remembered, and the theme cycles in order',async()=>{
+test('shell: the chosen tab and theme are remembered, and the three theme buttons set them',async()=>{
   const {page,errors}=await open();
-  assert.equal(await text(page,'#mode'),'System');
-  const mode=async()=>({label:await text(page,'#mode'),theme:await page.evaluate(()=>document.documentElement.dataset.theme),saved:await page.evaluate(()=>localStorage.getItem('rz-mode')),aria:await page.$eval('#mode',e=>e.getAttribute('aria-label'))});
-  assert.deepEqual(await mode(),{label:'System',theme:'light',saved:null,aria:'Theme: System. Press to change.'});
-  await page.click('#mode');assert.deepEqual(await mode(),{label:'Light',theme:'light',saved:'light',aria:'Theme: Light. Press to change.'});
-  await page.click('#mode');assert.deepEqual(await mode(),{label:'Dark',theme:'dark',saved:'dark',aria:'Theme: Dark. Press to change.'});
+  const mode=async()=>({label:await modeLabel(page),pressed:await modePressed(page),theme:await page.evaluate(()=>document.documentElement.dataset.theme),saved:await page.evaluate(()=>localStorage.getItem('rz-mode'))});
+  assert.deepEqual(await mode(),{label:'Dark',pressed:['false','true','false'],theme:'dark',saved:null});
+  await chooseTheme(page,'light');assert.deepEqual(await mode(),{label:'Light',pressed:['true','false','false'],theme:'light',saved:'light'});
+  await chooseTheme(page,'dark');assert.deepEqual(await mode(),{label:'Dark',pressed:['false','true','false'],theme:'dark',saved:'dark'});
   const ico=decodeURIComponent((await page.$eval('#ico',e=>e.href)).replace('data:image/svg+xml,',''));const ac=await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--ac').trim());assert.ok(ico.includes(ac),ico);
-  await page.click('#mode');assert.deepEqual(await mode(),{label:'System',theme:'light',saved:'system',aria:'Theme: System. Press to change.'});
+  await chooseTheme(page,'system');assert.deepEqual(await mode(),{label:'System',pressed:['false','false','true'],theme:'light',saved:'system'});
   await page.emulateMediaFeatures([{name:'prefers-color-scheme',value:'dark'}]);await sleep(100);assert.equal((await mode()).theme,'dark');
-  await page.click('#mode');await page.emulateMediaFeatures([{name:'prefers-color-scheme',value:'light'}]);await sleep(100);assert.equal((await mode()).theme,'light');
+  await chooseTheme(page,'light');await page.emulateMediaFeatures([{name:'prefers-color-scheme',value:'dark'}]);await sleep(100);assert.equal((await mode()).theme,'light');
   assert.deepEqual(errors,[]);await page.close();
   const d=await open({storage:{'rz-mode':'dark','rz-tab':'rl'}});
-  assert.equal(await text(d.page,'#mode'),'Dark');assert.equal(await d.page.evaluate(()=>document.documentElement.dataset.theme),'dark');assert.equal(await d.page.$eval('#rl-v',e=>e.hidden),false);assert.equal(await d.page.$eval('#pw-v',e=>e.hidden),true);assert.equal(await d.page.$eval('.nv.on',e=>e.dataset.t),'rl');
+  assert.equal(await modeLabel(d.page),'Dark');assert.equal(await d.page.evaluate(()=>document.documentElement.dataset.theme),'dark');assert.equal(await d.page.$eval('#rl-v',e=>e.hidden),false);assert.equal(await d.page.$eval('#pw-v',e=>e.hidden),true);assert.equal(await d.page.$eval('.nv.on',e=>e.dataset.t),'rl');
   await tab(d.page,'tk');assert.equal(await d.page.evaluate(()=>localStorage.getItem('rz-tab')),'tk');assert.deepEqual(d.errors,[]);await d.page.close();
-  const h=await open({storage:{'rz-mode':'neon','rz-tab':'nope'}});assert.equal(await text(h.page,'#mode'),'System');assert.equal(await h.page.$eval('#pw-v',e=>e.hidden),false);assert.deepEqual(h.errors,[]);await h.page.close();
+  const h=await open({storage:{'rz-mode':'neon','rz-tab':'nope'}});assert.equal(await modeLabel(h.page),'System');assert.equal(await h.page.$eval('#pw-v',e=>e.hidden),false);assert.deepEqual(h.errors,[]);await h.page.close();
 });
 test('clipboard: copied passwords are cleared after the delay unless that is turned off, and failures fall back',async()=>{
-  const fast=page=>page.evaluate(()=>{const st=window.setTimeout;window.setTimeout=(f,ms,...a)=>st(f,ms>=40000?60:ms,...a)});
+  const fast=page=>page.evaluate(()=>{const st=window.setTimeout;window.setTimeout=(f,ms,...a)=>st(f,ms>=40000?150:ms,...a)});
   const {page,errors}=await open();await trapClipboard(page);await fast(page);
   const clips=()=>page.evaluate(()=>window.__clip.slice());
   await page.click('#pw-cp');await sleep(250);let c=await clips();assert.equal(c.length,2);assert.equal(c[0],await text(page,'#pw-out'));assert.equal(c[1],' ');
-  await page.click('#pw-cp');await sleep(20);await page.click('#pw-cp');await sleep(300);c=await clips();assert.equal(c.slice(2).filter(x=>x===' ').length,1,JSON.stringify(c.map(x=>x.length)));assert.equal(c.length,5);
+  await page.click('#pw-cp');await sleep(20);await page.click('#pw-cp');await sleep(450);c=await clips();assert.equal(c.slice(2).filter(x=>x===' ').length,1,JSON.stringify(c.map(x=>x.length)));assert.equal(c.length,5);
   await tab(page,'rl');await page.click('#rl-cp');await sleep(250);c=await clips();assert.equal(c.length,6);assert.notEqual(c.at(-1),' ');
   await tab(page,'pw');await clickText(page,'#pw-ctl .chip','Clear clipboard after 45 seconds');assert.equal(await page.evaluate(()=>[...document.querySelectorAll('#pw-ctl .chip')].find(c=>c.textContent==='Clear clipboard after 45 seconds').getAttribute('aria-pressed')),'false');
   await page.click('#pw-cp');await sleep(250);c=await clips();assert.equal(c.length,7);assert.notEqual(c.at(-1),' ');assert.equal((await store(page,'rz-p')).clr,0);
@@ -845,7 +847,7 @@ test('clipboard: copied passwords are cleared after the delay unless that is tur
 });
 test('clipboard: a copied history entry keeps its label, and copy buttons get their text back',async()=>{
   const {page,errors}=await open();await trapClipboard(page);
-  await page.click('#pw-g');await sleep(60);await tab(page,'rl');await page.click('#rl-g');await sleep(60);
+  await page.click('#pw-g');await sleep(60);await tab(page,'rl');await page.click('#rl-g');await sleep(60);await tab(page,'tk');await page.click('#tk-g');await sleep(60);
   await page.click('#sh-o');await sleep(100);
   const items=()=>page.$$eval('#sh-l .li',l=>l.map(x=>({label:x.querySelector('.h-t')&&x.querySelector('.h-t').textContent,text:x.textContent})));
   const before=await items();assert.ok(before.length>=2);before.forEach(i=>assert.ok(i.label,JSON.stringify(i)));

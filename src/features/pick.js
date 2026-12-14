@@ -1,7 +1,7 @@
 import {copy} from '../core/clipboard.js';
 import {$,el} from '../core/dom.js';
 import {hist} from '../core/history.js';
-import {t,localText} from '../core/i18n.js';
+import {t} from '../core/i18n.js';
 import {announce} from '../core/live.js';
 import {rnd,rf} from '../core/rng.js';
 import {get,saveJSON,restore} from '../core/storage.js';
@@ -52,7 +52,7 @@ const kSync=()=>pkc.querySelectorAll('[data-k]').forEach(g=>g.hidden=!g.dataset.
 function runPk(){
 const a=parseItems(pkt.value,K.dedupe),o=$('#pk-out'),e=$('#pk-e');
 o.className='big txt';
-if(!a.length){pkcur='';o.className='big empty';o.textContent=localText('Add a list to draw.','Añade una lista.','Ajoutez une liste.','Liste hinzufügen.');e.textContent='';return}
+if(!a.length){pkcur='';o.className='big empty';o.textContent=t('Add a list to draw.');e.textContent='';return}
 const {lines,note}=drawSource('pk',()=>pickResult(a,K,used),()=>used.clear(),K.mode==='pick'&&a.some(item=>item.w!==1));
 pkcur=lines.join('\n');o.textContent=pkcur;o.classList.toggle('sm',lines.length>1);e.textContent=note;hist('pk',pkcur);announce(lines.join('. '))}
 function drawLists(){

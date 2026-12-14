@@ -1,3 +1,5 @@
+import {t} from '../core/i18n.js';
+
 export function initStudio(){
 const $=s=>document.querySelector(s)
 const svg=(path,size=24)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`
@@ -13,9 +15,8 @@ const wave=document.createElement('div')
 wave.className='wave'
 wave.setAttribute('aria-hidden','true')
 wave.innerHTML=`<svg viewBox="0 0 600 280" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="1.05">${lines}</svg>`
-const tr=(en,es,fr,de)=>({es,fr,de}[document.documentElement.lang]||en)
-const fixed=tr('Seeded · repeatable','Semilla · repetible','Graine · reproductible','Startwert · wiederholbar')
-const labels={pattern:'Web Crypto + '+tr('pattern','patrón','motif','Muster'),words:'Web Crypto + '+tr('word list','lista','liste','Wortliste'),syllables:'Web Crypto + '+tr('syllables','sílabas','syllabes','Silben'),crypto:'Web Crypto',series:tr('Seeded','Semilla','Graine','Startwert'),fixed,time:'Web Crypto + '+tr('time','hora','heure','Zeit'),table:'Web Crypto + '+tr('schema','esquema','schéma','Schema'),text:'Web Crypto + '+tr('word list','lista','liste','Wortliste'),palette:tr('Color rules','Reglas de color','Règles de couleur','Farbregeln')}
+const fixed=t('Seeded · repeatable')
+const labels={pattern:t('Web Crypto + pattern'),words:t('Web Crypto + word list'),syllables:t('Web Crypto + syllables'),crypto:t('Web Crypto'),series:t('Seeded'),fixed,time:t('Web Crypto + time'),table:t('Web Crypto + schema'),text:t('Web Crypto + word list'),palette:t('Color rules')}
 const shield='<path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM8.5 12l2.4 2.4 4.8-5"/>'
 for(const view of document.querySelectorAll('main')){
  const badge=document.createElement('div')
@@ -26,20 +27,20 @@ for(const view of document.querySelectorAll('main')){
   const seeded=['series','fixed'].includes(source)
   badge.classList.toggle('seeded',seeded)
   badge.innerHTML=svg(seeded?refresh:shield,16)
-  badge.append(labels[source]+(step?' · #'+step:'')+(weighted?tr(' · weighted',' · ponderado',' · pondéré',' · gewichtet'):''))
+  badge.append(labels[source]+(step?' · #'+step:'')+(weighted?t(' · weighted'):''))
  }
  new MutationObserver(update).observe(view,{attributes:true,attributeFilter:['data-source','data-step','data-weighted']})
  update()
 }
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
-const effects=tr('Effects','Efectos','Effets','Effekte')
+const effects=t('Effects')
 const box=document.createElement('div')
 box.className='fx'
-box.innerHTML=`<button class="fx-toggle" aria-label="${effects}" aria-expanded="false" aria-controls="fx-menu">${svg('<path d="M2 12h4l4-8 4 16 4-8h4"/>',19)}<span>${effects}</span></button><div id="fx-menu" hidden><strong>${effects}</strong><div class="tabs"></div><label>${tr('Duration','Duración','Durée','Dauer')}<output></output><input type="range" min="200" max="1200" step="100"></label><small></small></div>`
+box.innerHTML=`<button class="fx-toggle" aria-label="${effects}" aria-expanded="false" aria-controls="fx-menu">${svg('<path d="M2 12h4l4-8 4 16 4-8h4"/>',19)}<span>${effects}</span></button><div id="fx-menu" hidden><strong>${effects}</strong><div class="tabs"></div><label>${t('Duration')}<output></output><input type="range" min="200" max="1200" step="100"></label><small></small></div>`
 $('.nav').append(box)
 const [toggle,menu]=box.children
 const slider=menu.querySelector('input')
-const modes=[tr('Scramble','Mezcla','Brouiller','Mischen'),tr('Ripple','Onda','Onde','Welle'),tr('Off','No','Non','Aus')]
+const modes=[t('Scramble'),t('Ripple'),t('Off')]
 let fx=0,duration=600,pulse,frame,cleanup=()=>{}
 try{fx=Number(localStorage.getItem('rz-fx'))||0;duration=Number(localStorage.getItem('rz-duration'))||600}catch{}
 if(!modes[fx])fx=0
@@ -49,8 +50,8 @@ function sync(){
  document.documentElement.dataset.fx=motion.matches?2:fx
  menu.querySelectorAll('.tab').forEach((b,i)=>{b.classList.toggle('on',fx===i);b.setAttribute('aria-pressed',String(fx===i))})
  slider.disabled=fx===2||motion.matches
- menu.querySelector('output').textContent=duration+' ms'
- menu.querySelector('small').textContent=motion.matches?tr('Reduced motion','Movimiento reducido','Animations réduites','Bewegung reduziert'):tr('Visual only. Odds stay the same.','Solo visual. No cambia el azar.','Visuel uniquement. Mêmes chances.','Nur Optik. Gleiche Chancen.')
+ menu.querySelector('output').textContent=t('{n} ms',{n:String(duration)})
+ menu.querySelector('small').textContent=motion.matches?t('Reduced motion'):t('Visual only. Odds stay the same.')
  try{localStorage.setItem('rz-fx',fx);localStorage.setItem('rz-duration',duration)}catch{}
 }
 modes.forEach((name,i)=>{

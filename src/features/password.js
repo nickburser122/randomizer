@@ -180,7 +180,7 @@ o.style.fontSize=r[0].length>96?'15px':r[0].length>52?'19px':'';
 const l=$('#pw-list');l.textContent='';
 r.slice(1).forEach(s=>{const x=el('button','li');x.innerHTML=paint(s);x.onclick=()=>{copy(s,x);if(P.clr)scheduleClear(45000)};l.append(x)});
 const cb=$('#pw-cp');cb.dataset.l=cb.textContent=r.length>1?t('Copy all'):t('Copy');
-const msg=(b>=110?t('very strong'):strength(b))+' · ≈'+Math.round(b)+' bits';
+const ent=b>=110?t('very strong'):strength(b),msg=t('{s} · ≈{n} bits',{s:ent,n:String(Math.round(b))});
 $('#pw-e').textContent=msg;announce(r.length>1?t('{n} passwords generated, {s}',{n:r.length,s:msg}):t('Password generated, {s}',{s:msg}));
 const m=$('#pw-m');m.style.width=Math.min(100,b/128*100)+'%';m.className=b>=60?'g1':''}
 $('#pw-g').onclick=function(){spin(this);gen(1)};

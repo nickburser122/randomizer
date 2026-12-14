@@ -45,7 +45,7 @@ for(const [l,cat] of Object.entries(CATS)){
 }
 test('translation: the strings that stay the same in every language are technical',()=>{
   const same=all.filter(k=>es[k]===k&&fr[k]===k&&de[k]===k).sort();
-  assert.deepEqual(same,['AA','AAA','NanoID','PIN','UUID','UUID v4','{ratio}:1 {grade}']);
+  assert.deepEqual(same,['AA','AAA','NanoID','PIN','UUID','UUID v4','Web Crypto','{n} ms','{ratio}:1 {grade}','{s} · ≈{n} bits']);
 });
 test('translation: the placeholders in the English text are all filled by the code',()=>{
   const used=new Map();

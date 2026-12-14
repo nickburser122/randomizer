@@ -1,7 +1,7 @@
 import {copy} from '../core/clipboard.js';
 import {$,el} from '../core/dom.js';
 import {hist} from '../core/history.js';
-import {t,nf,localText} from '../core/i18n.js';
+import {t,nf} from '../core/i18n.js';
 import {announce} from '../core/live.js';
 import {rnd,withSeed} from '../core/rng.js';
 import {loadJSON,saveJSON} from '../core/storage.js';
@@ -158,7 +158,7 @@ function runRl(){
 return drawSource('rl',rollNow)}
 function rollNow(){
 const o=$('#rl-out'),e=$('#rl-e');o.className='big txt';
-if(R.mode==='coin'){const h=rnd(2),fresh=draws.rl.mode==='crypto';if(fresh){tally[h?'h':'t']++;saveJSON('rz-rt',tally)}rlcur=h?t('Heads'):t('Tails');o.textContent=rlcur;e.textContent=fresh?tallyText():localText('Not tallied','Sin contar','Non compté','Nicht gezählt');if(tl)tl.textContent=tallyText();hist('rl',rlcur);announce(rlcur);return}
+if(R.mode==='coin'){const h=rnd(2),fresh=draws.rl.mode==='crypto';if(fresh){tally[h?'h':'t']++;saveJSON('rz-rt',tally)}rlcur=h?t('Heads'):t('Tails');o.textContent=rlcur;e.textContent=fresh?tallyText():t('Not tallied');if(tl)tl.textContent=tallyText();hist('rl',rlcur);announce(rlcur);return}
 if(R.mode==='dice'){const r=parseDice(R.f);if(r.error)return bad(r.error);rlcur=String(r.total);lastTotal=r.total;o.textContent=rlcur;e.textContent=r.detail;hist('rl',rlcur);announce(t('Rolled {n}. {detail}',{n:rlcur,detail:r.detail}));drawOdds();return}
 const r=rollNumber(R);if(r.error)return bad(r.error);rlcur=r.text;o.textContent=rlcur;o.classList.toggle('sm',r.multi);e.textContent=r.detail;hist('rl',rlcur);announce(t('Rolled {n}',{n:rlcur}))}
 (function(){

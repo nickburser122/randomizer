@@ -65,7 +65,7 @@ src/
     storage.js      get, set, loadJSON, saveJSON, pickValid, restore
     clipboard.js    copy, scheduleClear
     live.js         announce, the screen-reader live region
-    i18n.js         t, tt, localText, fmt, nf, pickLang, setLang, translateDom
+    i18n.js         t, tt, fmt, nf, pickLang, setLang, translateDom
     download.js     getSaver (file download, or the hosted capability), saveMessage
     pwa.js          initPwa: manifest, worker, install prompt
     history.js      hist(tab, text), the drawer, pushItem and cleanItems

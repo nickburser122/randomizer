@@ -1,5 +1,5 @@
 import {$,el} from '../core/dom.js';
-import {localText} from '../core/i18n.js';
+import {t} from '../core/i18n.js';
 import {withSeed} from '../core/rng.js';
 import {fld,txt,seg} from './controls.js';
 
@@ -20,8 +20,8 @@ const panel=$('#'+key+'-ctl'),view=$('#'+key+'-v');
 const state=(draws[key]={mode:'crypto',step:0});
 const seed=(state.seed=txt('42',()=>{state.step=0;state.reset?.()},'42'));
 seed.maxLength=80;
-seed.setAttribute('aria-label',localText('Seed','Semilla','Graine','Startwert'));
-const repeat=el('button','btn',localText('Restart','Reiniciar','Rejouer','Neustart'));
+seed.setAttribute('aria-label',t('Seed'));
+const repeat=el('button','btn',t('Restart'));
 const row=el('div','row'),note=el('span','sub');
 row.append(seed,repeat);
 function restart(){
@@ -31,12 +31,12 @@ if(!seed.value)seed.value='42';
 $('#'+key+'-g').click()}
 repeat.onclick=restart;
 seed.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();restart()}};
-const labels=[['crypto',localText('Fresh','Nuevo','Aléatoire','Zufall')],['series',localText('Sequence','Secuencia','Suite','Folge')],['fixed',localText('Fixed','Fijo','Fixe','Fest')]];
+const labels=[['crypto',t('Fresh')],['series',t('Sequence')],['fixed',t('Fixed')]];
 function sync(){
 row.hidden=state.mode==='crypto';
 repeat.hidden=state.mode!=='series';
-note.textContent=state.mode==='crypto'?localText('Web Crypto · fresh draws','Web Crypto · al azar','Web Crypto · nouveau tirage','Web Crypto · neue Ziehung'):state.mode==='series'?localText('Same seed, same sequence.','Misma semilla, misma secuencia.','Même graine, même suite.','Gleicher Startwert, gleiche Folge.'):localText('Same inputs, same result. Resets each draw.','Mismos datos, mismo resultado. Se reinicia.','Mêmes données, même résultat. Réinitialisé.','Gleiche Eingaben, gleiches Ergebnis. Neustart je Ziehung.')}
-const group=fld(localText('Randomness','Aleatoriedad','Hasard','Zufall'),seg(labels,'crypto',mode=>{
+note.textContent=state.mode==='crypto'?t('Web Crypto · fresh draws'):state.mode==='series'?t('Same seed, same sequence.'):t('Same inputs, same result. Resets each draw.')}
+const group=fld(t('Randomness'),seg(labels,'crypto',mode=>{
 if(mode===state.mode)return;
 state.mode=mode;
 sync();

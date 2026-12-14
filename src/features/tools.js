@@ -103,7 +103,7 @@ saveJSON('rz-tk',Tk);
 const o=$('#tk-out'),l=$('#tk-list'),sw=$('#tk-sw'),e=$('#tk-e');
 l.textContent='';
 if(Tk.mode==='token'){
-sw.hidden=true;o.hidden=false;o.className='big';
+sw.hidden=true;o.hidden=false;o.className='big';o.removeAttribute('tabindex');o.removeAttribute('role');o.removeAttribute('aria-label');
 const r=makeTokens(Tk);
 tkcur=r.join('\n');o.innerHTML=paint(r[0]);o.style.fontSize=r[0].length>60?'16px':r[0].length>36?'19px':'';
 r.slice(1).forEach(s=>{const x=el('button','li');x.innerHTML=paint(s);x.onclick=()=>copy(s,x);l.append(x)});
@@ -118,7 +118,7 @@ e.textContent=t('{n} colors, tap one to copy it',{n:cs.length});hist('tk',tkcur)
 else{
 sw.hidden=true;o.hidden=false;o.style.fontSize='';
 const s=makeLorem({unit:Tk.ul,n:Tk.ln},Tk.seed.trim());
-o.className='big txt sm';o.textContent=s;tkcur=s;
+o.className='big txt sm';o.tabIndex=0;o.setAttribute('role','region');o.setAttribute('aria-label',t('Lorem text'));o.textContent=s;tkcur=s;
 const w=countWords(s);
 e.textContent=t('{n} {n|word|words}',{n:w});hist('tk',tkcur);announce(t('Text generated, {s}',{s:e.textContent}))}}
 (function(){

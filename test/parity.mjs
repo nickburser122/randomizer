@@ -17,7 +17,7 @@ const RUNS=[
   {id:'light-390-de',scheme:'light',width:390,height:844,lang:'de',views:'tabs'},
   {id:'dark-320-fr',scheme:'dark',width:320,height:700,lang:'fr',views:'tabs'}
 ];
-const det=lang=>{try{localStorage.clear();localStorage.setItem('rz-lang',lang)}catch(e){}
+const det=(lang,mode)=>{try{localStorage.clear();localStorage.setItem('rz-lang',lang);localStorage.setItem('rz-mode',mode)}catch(e){}
 let s=12345;const nx=()=>(s=(Math.imul(s,1664525)+1013904223)>>>0);
 crypto.getRandomValues=a=>{for(let i=0;i<a.length;i++)a[i]=nx();return a};
 let u=0;crypto.randomUUID=()=>'00000000-0000-4000-8000-'+String(++u).padStart(12,'0');
@@ -38,7 +38,7 @@ const result={version:1,props:PROPS,runs:{}},errors=[];
 for(const run of RUNS){
 const p=await browser.newPage();
 p.on('pageerror',e=>errors.push(String(e)));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
-await p.evaluateOnNewDocument(det,run.lang);
+await p.evaluateOnNewDocument(det,run.lang,run.scheme);
 await p.emulateMediaFeatures([{name:'prefers-color-scheme',value:run.scheme},{name:'prefers-reduced-motion',value:'reduce'}]);
 await p.setViewport({width:run.width,height:run.height});
 await p.goto('file://'+file);
